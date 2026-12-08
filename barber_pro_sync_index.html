@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BARBER PRO — סנכרון בזמן אמת</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Arial, sans-serif;
+      background: #0f1115;
+      color: #f4f6f8;
+      padding: 24px;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      background: #163325;
+      color: #4ade80;
+      border: 1px solid #22543d;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    .card {
+      background: #171a21;
+      border: 1px solid #262b36;
+      border-radius: 14px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #2f3646;
+      background: #0f1115;
+      color: #fff;
+      font-size: 14px;
+    }
+    button {
+      background: #d97706;
+      border-color: #d97706;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #b45309;
+    }
+    .appt-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: #11141a;
+      border: 1px solid #222733;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .muted {
+      color: #9aa4b2;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>BARBER PRO</h1>
+      <span class="badge" id="live-status">מחובר ל-Realtime</span>
+    </div>
+
+    <div class="card">
+      <h3>קביעת תור חדש (מסנכרן מיד לכל המכשירים)</h3>
+      <form id="booking-form">
+        <div class="grid">
+          <input type="text" id="customer_name" placeholder="שם הלקוח" required />
+          <input type="tel" id="customer_phone" placeholder="טלפון (למשל 050-1234567)" required />
+          <input type="text" id="barber_id" placeholder="ספר / barber_id" required />
+          <input type="text" id="service_id" placeholder="שירות / service_id" required />
+          <input type="date" id="date" required />
+          <input type="time" id="time" required />
+        </div>
+        <input type="text" id="style_note" placeholder="הערת סגנון (אופציונלי)" style="margin-bottom: 12px;" />
+        <button type="submit">שמור תור בענן</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>תורים פעילים בזמן אמת</h3>
+      <div id="appointments-container" class="muted">טוען נתונים מ-Supabase...</div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      loadBarberState,
+      createAppointment,
+      subscribeToLiveChanges,
+    } from './supabase-sync.js';
+
+    const container = document.getElementById('appointments-container');
+    const form = document.getElementById('booking-form');
+
+    async function render() {
+      const { appointments } = await loadBarberState();
+      if (!appointments.length) {
+        container.innerHTML = '<p class="muted">אין תורים רשומים כרגע.</p>';
+        return;
+      }
+
+      container.innerHTML = appointments
+        .map(
+          (a) => `
+          <div class="appt-item">
+            <div>
+              <strong>${a.date || ''} | ${a.time || ''}</strong> — ${a.customer_name || ''} (${a.customer_phone || ''})
+              <div class="muted">ספר: ${a.barber_id || '-'} | שירות: ${a.service_id || '-'}${a.style_note ? ` | הערה: ${a.style_note}` : ''}</div>
+            </div>
+            <span class="badge">${a.status || 'confirmed'}</span>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const created = await createAppointment({
+        customer_name: document.getElementById('customer_name').value.trim(),
+        customer_phone: document.getElementById('customer_phone').value.trim(),
+        barber_id: document.getElementById('barber_id').value.trim(),
+        service_id: document.getElementById('service_id').value.trim(),
+        date: document.getElementById('date').value,
+        time: document.getElementById('time').value,
+        style_note: document.getElementById('style_note').value.trim(),
+      });
+
+      if (created) {
+        form.reset();
+        await render();
+      }
+    });
+
+    render();
+    subscribeToLiveChanges(() => {
+      render();
+    });
+  </script>
+</body>
+</html>

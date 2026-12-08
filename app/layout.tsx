@@ -1,0 +1,24 @@
+import type { Metadata } from "next";
+import { Heebo } from "next/font/google";
+import "./globals.css";
+
+const heebo = Heebo({ subsets: ["hebrew", "latin"] });
+
+export const metadata: Metadata = {
+  title: "מערכת ניהול וקביעת תורים למספרה",
+  description: "קביעת תור מהירה למספרה",
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html lang="he" dir="rtl">
+      <body className={`${heebo.className} bg-zinc-950 text-zinc-100 antialiased`}>
+        {children}
+      </body>
+    </html>
+  );
+}
